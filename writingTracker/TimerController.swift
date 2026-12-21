@@ -47,6 +47,9 @@ final class TimerController {
         return idleLimitRange.contains(saved) ? saved : 3
     }
 
+    /// The writing app the current session is in, saved with the session when it ends.
+    @ObservationIgnored private var sessionApp: WritingApp?
+
     /// The loop that checks for idle every few seconds.
     @ObservationIgnored private var idleTask: Task<Void, Never>?
 
@@ -92,10 +95,13 @@ final class TimerController {
     func end() {
         pausedByUser = false
         now = Date()
-        lastSession = timer.end(at: now)
-        if let lastSession {
-            store.add(lastSession)
+        if var session = timer.end(at: now) {
+            session.appName = sessionApp?.name
+            session.kind = sessionApp?.kind
+            lastSession = session
+            store.add(session)
         }
+        sessionApp = nil
         stopTicking()
     }
 
@@ -104,6 +110,7 @@ final class TimerController {
     private func begin() {
         now = Date()
         lastSession = nil
+        sessionApp = frontWritingApp
         pausedForIdle = false
         timer.start(at: now)
         startTicking()
@@ -151,6 +158,10 @@ final class TimerController {
             frontWritingApp = nil
         }
         applyAutoRules()
+        // Remember the writing app this session was in, for the stats.
+        if timer.isRunning, let app = frontWritingApp {
+            sessionApp = app
+        }
     }
 
     private func applyAutoRules() {

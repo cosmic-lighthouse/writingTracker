@@ -5,6 +5,8 @@ struct ContentView: View {
     /// @Bindable lets controls such as the Toggle change the controller's settings.
     @Bindable var controller: TimerController
 
+    @Environment(\.openWindow) private var openWindow
+
     var body: some View {
         VStack(spacing: 16) {
             Text(clockText(controller.elapsed))
@@ -28,6 +30,13 @@ struct ContentView: View {
             }
             .font(.callout)
             .foregroundStyle(Theme.accent)
+
+            Button("Open Stats…") {
+                openWindow(id: "stats")
+                // A menu bar app isn't brought forward automatically, so do it here.
+                NSApplication.shared.activate()
+            }
+            .controlSize(.small)
 
             if let problem = controller.store.problem {
                 Text(problem)

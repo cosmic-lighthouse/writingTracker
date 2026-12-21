@@ -16,5 +16,12 @@ import SwiftUI
             }
         }
         .menuBarExtraStyle(.window)
+
+        // The stats window, opened from the menu panel. It stays closed at launch.
+        Window("Writing Stats", id: "stats") {
+            DashboardView(store: controller.store)
+        }
+        .defaultSize(width: 520, height: 640)
+        .defaultLaunchBehavior(.suppressed)
     }
 }

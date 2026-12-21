@@ -7,6 +7,10 @@ struct CompletedSession: Equatable, Codable {
     let start: Date
     let end: Date
     let activeTime: TimeInterval
+    /// The writing app used, if known. Sessions saved before this was added load as nil.
+    var appName: String? = nil
+    /// Prose or script, if known.
+    var kind: WritingKind? = nil
 }
 
 /// The rules of a hand-operated session timer, kept free of any UI so they can be tested.

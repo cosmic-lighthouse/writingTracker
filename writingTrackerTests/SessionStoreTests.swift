@@ -51,6 +51,16 @@ struct SessionStoreTests {
         #expect(SessionStore(fileURL: fileURL).sessions.count == 1)
     }
 
+    @Test func olderFilesWithoutAppNamesStillLoad() throws {
+        // The file layout from before sessions remembered their app.
+        let old = #"{"sessions":[{"activeTime":600,"end":700,"start":0}],"version":1}"#
+        let sessions = try SessionFile.decode(Data(old.utf8))
+        #expect(sessions.count == 1)
+        #expect(sessions[0].activeTime == 600)
+        #expect(sessions[0].appName == nil)
+        #expect(sessions[0].kind == nil)
+    }
+
     @Test func fileRoundTripKeepsEveryField() throws {
         let sessions = [session(startingAt: 123.456, active: 789.5)]
         let data = try SessionFile.encode(sessions)
