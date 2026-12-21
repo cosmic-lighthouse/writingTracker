@@ -1,9 +1,20 @@
 import SwiftUI
 
 @main struct MyApp: App {
+    /// One controller for the whole app, shared by the menu bar label and the panel.
+    @State private var controller = TimerController()
+
     var body: some Scene {
-        WindowGroup {
-            ContentView()
+        // A menu bar item instead of a window. With LSUIElement set in the build
+        // settings, the app has no Dock icon and lives only up here.
+        MenuBarExtra {
+            ContentView(controller: controller)
+        } label: {
+            Image(systemName: "pencil.line")
+            if !controller.timer.isIdle {
+                Text(clockText(controller.elapsed))
+            }
         }
+        .menuBarExtraStyle(.window)
     }
 }
