@@ -6,7 +6,9 @@ import Testing
 /// folder, so real sessions are never touched.
 @MainActor
 struct SessionStoreTests {
-    let folder = URL.temporaryDirectory.appending(path: "SessionStoreTests-\(UUID().uuidString)")
+    // The space matters: the real folder is "Application Support", and a space
+    // in the path once stopped saved sessions from loading.
+    let folder = URL.temporaryDirectory.appending(path: "Session Store Tests-\(UUID().uuidString)")
     var fileURL: URL { folder.appending(path: "sessions.json") }
 
     func session(startingAt seconds: TimeInterval, active: TimeInterval) -> CompletedSession {
@@ -41,7 +43,7 @@ struct SessionStoreTests {
         #expect(store.problem != nil)
 
         // The unreadable file has been renamed, with its contents intact.
-        let names = try FileManager.default.contentsOfDirectory(atPath: folder.path())
+        let names = try FileManager.default.contentsOfDirectory(atPath: folder.path(percentEncoded: false))
         let damagedName = try #require(names.first { $0.hasPrefix("sessions-damaged-") })
         let kept = try String(contentsOf: folder.appending(path: damagedName), encoding: .utf8)
         #expect(kept == "this is not json")
@@ -98,7 +100,7 @@ struct SessionStoreTests {
 
         let second = SessionStore(fileURL: fileURL)
         #expect(second.sessions.count == 1)
-        let names = try FileManager.default.contentsOfDirectory(atPath: folder.path())
+        let names = try FileManager.default.contentsOfDirectory(atPath: folder.path(percentEncoded: false))
         #expect(names.contains { $0.hasPrefix("in-progress-damaged-") })
         #expect(!names.contains("in-progress.json"))
     }

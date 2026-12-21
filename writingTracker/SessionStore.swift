@@ -88,7 +88,7 @@ final class SessionStore {
     /// If the app was stopped mid-session, a snapshot is still here. Save it as a
     /// finished session (ending at its last snapshot), then remove it.
     private func recoverCheckpoint() {
-        guard FileManager.default.fileExists(atPath: checkpointURL.path()) else { return }
+        guard FileManager.default.fileExists(atPath: checkpointURL.path(percentEncoded: false)) else { return }
         do {
             let data = try Data(contentsOf: checkpointURL)
             let session = try JSONDecoder().decode(CompletedSession.self, from: data)
@@ -105,7 +105,9 @@ final class SessionStore {
 
     private func load() {
         // No file yet just means no sessions have been recorded.
-        guard FileManager.default.fileExists(atPath: fileURL.path()) else { return }
+        // percentEncoded: false keeps spaces as spaces ("Application Support"),
+        // otherwise FileManager looks for "Application%20Support" and finds nothing.
+        guard FileManager.default.fileExists(atPath: fileURL.path(percentEncoded: false)) else { return }
         do {
             let data = try Data(contentsOf: fileURL)
             sessions = try SessionFile.decode(data)
