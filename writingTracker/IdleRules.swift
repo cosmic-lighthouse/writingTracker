@@ -24,8 +24,8 @@ import Foundation
 
 /// True when the user has been idle for at least `limitMinutes`.
 func shouldPauseForIdle(idleSeconds: TimeInterval, limitMinutes: Int) -> Bool {
-    // TODO(Josh): replace this placeholder with the real version.
-    return false
+    let limit = TimeInterval(limitMinutes) * 60
+    return idleSeconds >= limit
 }
 
 // MARK: - Claude's part
