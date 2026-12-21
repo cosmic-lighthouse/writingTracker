@@ -21,6 +21,17 @@ import Foundation
 
 /// Friendly text for a number of minutes, such as "1 h 35 min".
 func durationText(minutes: Int) -> String {
-    // TODO(Josh): replace this placeholder with the real version.
-    return "\(minutes) min"
+    let hours = minutes / 60
+    let leftovers = minutes % 60
+    
+    if hours == 0 {
+        return "\(leftovers) min"
+    } else if leftovers == 0 {
+        return "\(hours) h"
+    } else {
+        return "\(hours) h \(leftovers) min"
+    }
 }
+   
+    
+    
