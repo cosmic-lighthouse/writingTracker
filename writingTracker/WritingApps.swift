@@ -40,6 +40,14 @@ let knownWritingApps: [WritingApp] = [
 
 /// The writing app with the given ID, or nil if it isn't one of `apps`.
 func writingApp(withBundleID bundleID: String, in apps: [WritingApp]) -> WritingApp? {
-    // TODO(Josh): replace this placeholder with the real version.
+    for app in apps {
+        if app.bundleID ==  bundleID {
+            return app
+        }
+    }
     return nil
 }
+
+
+
+
