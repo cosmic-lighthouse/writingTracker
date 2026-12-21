@@ -29,6 +29,27 @@ final class TimerController {
     /// True when the user pressed Pause, so automatic tracking won't resume by itself.
     private(set) var pausedByUser = false
 
+    /// True when the session was paused because nobody touched the keyboard or mouse.
+    private(set) var pausedForIdle = false
+
+    /// Minutes without input before a session pauses. Remembered between launches.
+    /// The menu's stepper keeps it within `idleLimitRange`.
+    var idleLimitMinutes: Int = TimerController.savedIdleLimit() {
+        didSet { UserDefaults.standard.set(idleLimitMinutes, forKey: Self.idleLimitKey) }
+    }
+
+    static let idleLimitRange = 1...15
+
+    private static let idleLimitKey = "idleLimitMinutes"
+
+    private static func savedIdleLimit() -> Int {
+        let saved = UserDefaults.standard.integer(forKey: idleLimitKey)   // 0 if never saved
+        return idleLimitRange.contains(saved) ? saved : 3
+    }
+
+    /// The loop that checks for idle every few seconds.
+    @ObservationIgnored private var idleTask: Task<Void, Never>?
+
     /// The background loop that refreshes `now`. Only alive while running.
     @ObservationIgnored private var tickTask: Task<Void, Never>?
 
@@ -47,6 +68,7 @@ final class TimerController {
         self.store = store
         if watchFrontApp {
             startWatchingFrontApp()
+            startWatchingIdle()
         }
     }
 
@@ -58,8 +80,8 @@ final class TimerController {
     }
 
     func pause() {
-        pausedByUser = true
         halt()
+        pausedByUser = true
     }
 
     func resume() {
@@ -82,18 +104,22 @@ final class TimerController {
     private func begin() {
         now = Date()
         lastSession = nil
+        pausedForIdle = false
         timer.start(at: now)
         startTicking()
     }
 
-    private func halt() {
+    /// Pause the timer. `stoppedAt` can be in the past, so idle time isn't counted.
+    private func halt(stoppedAt: Date = Date()) {
         now = Date()
-        timer.pause(at: now)
+        pausedForIdle = false
+        timer.pause(at: stoppedAt)
         stopTicking()
     }
 
     private func carryOn() {
         now = Date()
+        pausedForIdle = false
         timer.resume(at: now)
         startTicking()
     }
@@ -139,6 +165,40 @@ final class TimerController {
         case .resume: carryOn()
         case .pause: halt()
         case nil: break
+        }
+    }
+
+    // MARK: - Idle detection
+
+    private func startWatchingIdle() {
+        idleTask = Task { [weak self] in
+            // Every few seconds is plenty: the pause is back-dated to the
+            // moment input stopped, so checking more often wouldn't be more accurate.
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(5))
+                self?.checkIdle()
+            }
+        }
+    }
+
+    private func checkIdle() {
+        guard autoTrack else { return }
+        let idleSeconds = secondsSinceLastInput()
+        let action = idleAction(
+            state: timer.state,
+            pausedForIdle: pausedForIdle,
+            isIdle: shouldPauseForIdle(idleSeconds: idleSeconds, limitMinutes: idleLimitMinutes),
+            writingAppInFront: frontWritingApp != nil
+        )
+        switch action {
+        case .pause:
+            // Stop the clock at the last key press or mouse move, not now.
+            halt(stoppedAt: Date().addingTimeInterval(-idleSeconds))
+            pausedForIdle = true
+        case .resume:
+            carryOn()
+        case .start, nil:
+            break
         }
     }
 

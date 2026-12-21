@@ -45,6 +45,16 @@ struct ContentView: View {
                 .foregroundStyle(Theme.text)
                 .tint(Theme.accent)
 
+            Stepper(
+                "Pause after \(controller.idleLimitMinutes) min idle",
+                value: $controller.idleLimitMinutes,
+                in: TimerController.idleLimitRange
+            )
+            .controlSize(.small)
+            .font(.callout)
+            .foregroundStyle(controller.autoTrack ? Theme.text : Theme.text.opacity(0.4))
+            .disabled(!controller.autoTrack)
+
             Button("Quit") {
                 NSApplication.shared.terminate(nil)
             }
@@ -67,7 +77,9 @@ struct ContentView: View {
             }
             return "Writing"
         case .paused:
-            return controller.pausedByUser ? "Paused" : "Paused: away from writing apps"
+            if controller.pausedByUser { return "Paused" }
+            if controller.pausedForIdle { return "Paused: idle (that time isn't counted)" }
+            return "Paused: away from writing apps"
         }
     }
 

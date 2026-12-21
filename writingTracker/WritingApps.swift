@@ -42,7 +42,7 @@ let knownWritingApps: [WritingApp] = [
 func writingApp(withBundleID bundleID: String, in apps: [WritingApp]) -> WritingApp? {
     for app in apps {
         if app.bundleID ==  bundleID {
-            return app
+            return app 
         }
     }
     return nil
