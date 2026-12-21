@@ -2,7 +2,8 @@ import SwiftUI
 
 /// The panel that drops down from the menu bar icon.
 struct ContentView: View {
-    let controller: TimerController
+    /// @Bindable lets controls such as the Toggle change the controller's settings.
+    @Bindable var controller: TimerController
 
     var body: some View {
         VStack(spacing: 16) {
@@ -37,6 +38,13 @@ struct ContentView: View {
 
             Divider().overlay(Theme.text.opacity(0.2))
 
+            Toggle("Track writing apps automatically", isOn: $controller.autoTrack)
+                .toggleStyle(.switch)
+                .controlSize(.small)
+                .font(.callout)
+                .foregroundStyle(Theme.text)
+                .tint(Theme.accent)
+
             Button("Quit") {
                 NSApplication.shared.terminate(nil)
             }
@@ -51,9 +59,15 @@ struct ContentView: View {
 
     private var statusText: String {
         switch controller.timer.state {
-        case .idle: "Not writing"
-        case .running: "Writing"
-        case .paused: "Paused"
+        case .idle:
+            return "Not writing"
+        case .running:
+            if let app = controller.frontWritingApp {
+                return "Writing in \(app.name)"
+            }
+            return "Writing"
+        case .paused:
+            return controller.pausedByUser ? "Paused" : "Paused: away from writing apps"
         }
     }
 
@@ -81,7 +95,8 @@ struct ContentView: View {
 
 #Preview {
     // The preview uses a throwaway file so it never touches real sessions.
-    ContentView(controller: TimerController(store: SessionStore(
-        fileURL: URL.temporaryDirectory.appending(path: "preview-sessions.json")
-    )))
+    ContentView(controller: TimerController(
+        store: SessionStore(fileURL: URL.temporaryDirectory.appending(path: "preview-sessions.json")),
+        watchFrontApp: false
+    ))
 }
