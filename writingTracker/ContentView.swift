@@ -64,9 +64,7 @@ struct ContentView: View {
             .foregroundStyle(controller.autoTrack ? Theme.text : Theme.text.opacity(0.4))
             .disabled(!controller.autoTrack)
 
-            Button("Quit") {
-                NSApplication.shared.terminate(nil)
-            }
+            Button("Quit", action: controller.quit)
             .buttonStyle(.plain)
             .foregroundStyle(Theme.text.opacity(0.7))
             .keyboardShortcut("q")

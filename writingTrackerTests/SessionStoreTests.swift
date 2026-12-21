@@ -51,6 +51,58 @@ struct SessionStoreTests {
         #expect(SessionStore(fileURL: fileURL).sessions.count == 1)
     }
 
+    // MARK: Auto-save of the session in progress
+
+    @Test func unfinishedSessionIsRecoveredOnNextLaunch() {
+        let first = SessionStore(fileURL: fileURL)
+        var snapshot = session(startingAt: 0, active: 900)
+        snapshot.appName = "Beat"
+        first.saveCheckpoint(snapshot)
+        // The app is stopped here without End being pressed.
+
+        let second = SessionStore(fileURL: fileURL)
+        #expect(second.sessions == [snapshot])
+
+        // It's recovered once, not again on every launch.
+        let third = SessionStore(fileURL: fileURL)
+        #expect(third.sessions.count == 1)
+    }
+
+    @Test func clearedSnapshotIsNotRecovered() {
+        let first = SessionStore(fileURL: fileURL)
+        first.saveCheckpoint(session(startingAt: 0, active: 900))
+        first.clearCheckpoint()   // what End does after saving
+
+        #expect(SessionStore(fileURL: fileURL).sessions.isEmpty)
+    }
+
+    @Test func emptySnapshotIsDiscarded() {
+        let first = SessionStore(fileURL: fileURL)
+        first.saveCheckpoint(session(startingAt: 0, active: 0))
+        #expect(SessionStore(fileURL: fileURL).sessions.isEmpty)
+    }
+
+    @Test func recoveryAddsToExistingSessions() {
+        let first = SessionStore(fileURL: fileURL)
+        first.add(session(startingAt: 0, active: 600))
+        first.saveCheckpoint(session(startingAt: 5000, active: 300))
+
+        let second = SessionStore(fileURL: fileURL)
+        #expect(second.sessions.map(\.activeTime) == [600, 300])
+    }
+
+    @Test func damagedSnapshotIsKeptAsideAndSessionsAreSafe() throws {
+        let first = SessionStore(fileURL: fileURL)
+        first.add(session(startingAt: 0, active: 600))
+        try Data("not json".utf8).write(to: folder.appending(path: "in-progress.json"))
+
+        let second = SessionStore(fileURL: fileURL)
+        #expect(second.sessions.count == 1)
+        let names = try FileManager.default.contentsOfDirectory(atPath: folder.path())
+        #expect(names.contains { $0.hasPrefix("in-progress-damaged-") })
+        #expect(!names.contains("in-progress.json"))
+    }
+
     @Test func olderFilesWithoutAppNamesStillLoad() throws {
         // The file layout from before sessions remembered their app.
         let old = #"{"sessions":[{"activeTime":600,"end":700,"start":0}],"version":1}"#

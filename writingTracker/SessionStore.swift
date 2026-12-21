@@ -34,10 +34,17 @@ final class SessionStore {
     /// overwrite it, so saving is switched off for this run of the app.
     private var savingBlocked = false
 
+    /// The session in progress, saved every minute so it survives the app being
+    /// stopped without warning. Kept next to the sessions file.
+    private var checkpointURL: URL {
+        fileURL.deletingLastPathComponent().appending(path: "in-progress.json")
+    }
+
     /// - Parameter fileURL: where to keep the sessions. Tests pass a temporary file.
     init(fileURL: URL = SessionStore.defaultFileURL) {
         self.fileURL = fileURL
         load()
+        recoverCheckpoint()
     }
 
     /// Inside the sandbox this resolves to
@@ -49,9 +56,49 @@ final class SessionStore {
     }
 
     /// Add a finished session and save straight away.
-    func add(_ session: CompletedSession) {
+    /// Returns true if it reached the disk.
+    @discardableResult
+    func add(_ session: CompletedSession) -> Bool {
         sessions.append(session)
-        save()
+        return save()
+    }
+
+    // MARK: - The session in progress
+
+    /// Save a snapshot of the session in progress, as if it ended now.
+    func saveCheckpoint(_ session: CompletedSession) {
+        guard !savingBlocked else { return }
+        do {
+            try FileManager.default.createDirectory(
+                at: checkpointURL.deletingLastPathComponent(),
+                withIntermediateDirectories: true
+            )
+            let data = try JSONEncoder().encode(session)
+            try data.write(to: checkpointURL, options: .atomic)
+        } catch {
+            problem = "Couldn't save the session in progress."
+        }
+    }
+
+    /// Remove the snapshot once the session has ended properly.
+    func clearCheckpoint() {
+        try? FileManager.default.removeItem(at: checkpointURL)
+    }
+
+    /// If the app was stopped mid-session, a snapshot is still here. Save it as a
+    /// finished session (ending at its last snapshot), then remove it.
+    private func recoverCheckpoint() {
+        guard FileManager.default.fileExists(atPath: checkpointURL.path()) else { return }
+        do {
+            let data = try Data(contentsOf: checkpointURL)
+            let session = try JSONDecoder().decode(CompletedSession.self, from: data)
+            // Only remove the snapshot once the session is safely in the sessions file.
+            if session.activeTime <= 0 || add(session) {
+                clearCheckpoint()
+            }
+        } catch {
+            _ = moveAside(checkpointURL, as: "in-progress-damaged")
+        }
     }
 
     // MARK: - Loading and saving
@@ -64,7 +111,7 @@ final class SessionStore {
             sessions = try SessionFile.decode(data)
         } catch {
             // Never write over a file we couldn't read: move it aside so nothing is lost.
-            if moveDamagedFileAside() {
+            if moveAside(fileURL, as: "sessions-damaged") {
                 problem = "Couldn't read saved sessions. The old file was kept beside the new one."
             } else {
                 savingBlocked = true
@@ -73,8 +120,9 @@ final class SessionStore {
         }
     }
 
-    private func save() {
-        guard !savingBlocked else { return }
+    @discardableResult
+    private func save() -> Bool {
+        guard !savingBlocked else { return false }
         do {
             try FileManager.default.createDirectory(
                 at: fileURL.deletingLastPathComponent(),
@@ -85,18 +133,19 @@ final class SessionStore {
             // so a crash halfway through can't leave a half-written file.
             try data.write(to: fileURL, options: .atomic)
             problem = nil
+            return true
         } catch {
             problem = "Couldn't save the session."
+            return false
         }
     }
 
-    /// Renames an unreadable file to sessions-damaged-<time>.json. Returns true if it worked.
-    private func moveDamagedFileAside() -> Bool {
+    /// Renames an unreadable file to <name>-<time>.json beside it. Returns true if it worked.
+    private func moveAside(_ url: URL, as name: String) -> Bool {
         let stamp = Int(Date().timeIntervalSince1970)
-        let damagedURL = fileURL.deletingLastPathComponent()
-            .appending(path: "sessions-damaged-\(stamp).json")
+        let keptURL = url.deletingLastPathComponent().appending(path: "\(name)-\(stamp).json")
         do {
-            try FileManager.default.moveItem(at: fileURL, to: damagedURL)
+            try FileManager.default.moveItem(at: url, to: keptURL)
             return true
         } catch {
             return false

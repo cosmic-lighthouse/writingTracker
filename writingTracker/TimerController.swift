@@ -99,10 +99,22 @@ final class TimerController {
             session.appName = sessionApp?.name
             session.kind = sessionApp?.kind
             lastSession = session
-            store.add(session)
+            // The session is safely saved, so its in-progress snapshot can go.
+            if store.add(session) {
+                store.clearCheckpoint()
+            }
         }
         sessionApp = nil
+        lastCheckpoint = nil
         stopTicking()
+    }
+
+    /// The panel's Quit button: save any open session, then close the app.
+    func quit() {
+        if !timer.isIdle {
+            end()
+        }
+        NSApplication.shared.terminate(nil)
     }
 
     // MARK: - Timer changes shared by buttons and automatic tracking
@@ -122,6 +134,38 @@ final class TimerController {
         pausedForIdle = false
         timer.pause(at: stoppedAt)
         stopTicking()
+        saveCheckpoint()
+    }
+
+    // MARK: - Auto-save
+
+    /// When the session in progress was last saved as a snapshot.
+    @ObservationIgnored private var lastCheckpoint: Date?
+
+    /// How often the session in progress is saved while running.
+    private static let checkpointInterval: TimeInterval = 60
+
+    /// Save the open session as a snapshot, so it survives the app being stopped
+    /// without warning (Xcode's Stop button, a crash, a power cut).
+    private func saveCheckpoint() {
+        guard let start = timer.sessionStart else { return }
+        store.saveCheckpoint(CompletedSession(
+            start: start,
+            end: now,
+            activeTime: elapsed,
+            appName: sessionApp?.name,
+            kind: sessionApp?.kind
+        ))
+        lastCheckpoint = now
+    }
+
+    /// Called every second while running: refresh the clock, and save a snapshot once a minute.
+    private func tick() {
+        now = Date()
+        let sinceLast = lastCheckpoint.map { now.timeIntervalSince($0) } ?? .infinity
+        if sinceLast >= Self.checkpointInterval {
+            saveCheckpoint()
+        }
     }
 
     private func carryOn() {
@@ -221,7 +265,7 @@ final class TimerController {
             // Wake once a second until the task is cancelled by pause or end.
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(1))
-                self?.now = Date()
+                self?.tick()
             }
         }
     }
