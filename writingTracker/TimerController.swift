@@ -5,6 +5,9 @@ import Observation
 /// can show a live clock. Views read from this; they never do time maths themselves.
 @Observable
 final class TimerController {
+    /// Where finished sessions are saved.
+    let store: SessionStore
+
     private(set) var timer = SessionTimer()
 
     /// The current moment, refreshed once a second while a session is running.
@@ -18,6 +21,15 @@ final class TimerController {
     private var tickTask: Task<Void, Never>?
 
     var elapsed: TimeInterval { timer.elapsed(at: now) }
+
+    /// Today's saved writing time plus the session in progress.
+    var todayTotal: TimeInterval {
+        totalSeconds(for: store.sessions, onSameDayAs: now) + elapsed
+    }
+
+    init(store: SessionStore) {
+        self.store = store
+    }
 
     func start() {
         now = Date()
@@ -41,6 +53,9 @@ final class TimerController {
     func end() {
         now = Date()
         lastSession = timer.end(at: now)
+        if let lastSession {
+            store.add(lastSession)
+        }
         stopTicking()
     }
 

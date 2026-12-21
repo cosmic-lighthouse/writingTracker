@@ -1,0 +1,59 @@
+import Foundation
+import Testing
+@testable import writingTracker
+
+/// Tests for saving and loading sessions. Each test uses its own temporary
+/// folder, so real sessions are never touched.
+@MainActor
+struct SessionStoreTests {
+    let folder = URL.temporaryDirectory.appending(path: "SessionStoreTests-\(UUID().uuidString)")
+    var fileURL: URL { folder.appending(path: "sessions.json") }
+
+    func session(startingAt seconds: TimeInterval, active: TimeInterval) -> CompletedSession {
+        let start = Date(timeIntervalSinceReferenceDate: seconds)
+        return CompletedSession(start: start, end: start.addingTimeInterval(active + 60), activeTime: active)
+    }
+
+    @Test func noFileMeansNoSessionsAndNoProblem() {
+        let store = SessionStore(fileURL: fileURL)
+        #expect(store.sessions.isEmpty)
+        #expect(store.problem == nil)
+    }
+
+    @Test func savedSessionsComeBackAfterRestart() {
+        let first = SessionStore(fileURL: fileURL)
+        first.add(session(startingAt: 0, active: 600))
+        first.add(session(startingAt: 5000, active: 1200))
+
+        // A new store on the same file is like the app starting again.
+        let second = SessionStore(fileURL: fileURL)
+        #expect(second.sessions == first.sessions)
+        #expect(second.sessions.count == 2)
+        #expect(second.problem == nil)
+    }
+
+    @Test func damagedFileIsKeptAsideNotOverwritten() throws {
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try Data("this is not json".utf8).write(to: fileURL)
+
+        let store = SessionStore(fileURL: fileURL)
+        #expect(store.sessions.isEmpty)
+        #expect(store.problem != nil)
+
+        // The unreadable file has been renamed, with its contents intact.
+        let names = try FileManager.default.contentsOfDirectory(atPath: folder.path())
+        let damagedName = try #require(names.first { $0.hasPrefix("sessions-damaged-") })
+        let kept = try String(contentsOf: folder.appending(path: damagedName), encoding: .utf8)
+        #expect(kept == "this is not json")
+
+        // New sessions save to a fresh file.
+        store.add(session(startingAt: 0, active: 300))
+        #expect(SessionStore(fileURL: fileURL).sessions.count == 1)
+    }
+
+    @Test func fileRoundTripKeepsEveryField() throws {
+        let sessions = [session(startingAt: 123.456, active: 789.5)]
+        let data = try SessionFile.encode(sessions)
+        #expect(try SessionFile.decode(data) == sessions)
+    }
+}

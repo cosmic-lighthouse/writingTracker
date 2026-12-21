@@ -2,7 +2,8 @@ import Foundation
 
 /// A finished writing session: when it began and ended, and how much of that
 /// time was actually spent writing (pauses left out).
-struct CompletedSession: Equatable {
+/// `Codable` lets it be saved to and loaded from a JSON file.
+struct CompletedSession: Equatable, Codable {
     let start: Date
     let end: Date
     let activeTime: TimeInterval

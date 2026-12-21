@@ -2,7 +2,7 @@ import SwiftUI
 
 @main struct MyApp: App {
     /// One controller for the whole app, shared by the menu bar label and the panel.
-    @State private var controller = TimerController()
+    @State private var controller = TimerController(store: SessionStore())
 
     var body: some Scene {
         // A menu bar item instead of a window. With LSUIElement set in the build

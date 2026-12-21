@@ -17,11 +17,22 @@ struct ContentView: View {
 
             buttons
 
-            if let session = controller.lastSession {
-                Divider().overlay(Theme.text.opacity(0.2))
-                Text("Last session: \(durationText(minutes: Int(session.activeTime / 60)))")
-                    .font(.callout)
-                    .foregroundStyle(Theme.accent)
+            Divider().overlay(Theme.text.opacity(0.2))
+
+            VStack(spacing: 4) {
+                if let session = controller.lastSession {
+                    Text("Last session: \(durationText(minutes: Int(session.activeTime / 60)))")
+                }
+                Text("Today: \(durationText(minutes: Int(controller.todayTotal / 60)))")
+            }
+            .font(.callout)
+            .foregroundStyle(Theme.accent)
+
+            if let problem = controller.store.problem {
+                Text(problem)
+                    .font(.caption)
+                    .foregroundStyle(Theme.script)
+                    .multilineTextAlignment(.center)
             }
 
             Divider().overlay(Theme.text.opacity(0.2))
@@ -69,5 +80,8 @@ struct ContentView: View {
 }
 
 #Preview {
-    ContentView(controller: TimerController())
+    // The preview uses a throwaway file so it never touches real sessions.
+    ContentView(controller: TimerController(store: SessionStore(
+        fileURL: URL.temporaryDirectory.appending(path: "preview-sessions.json")
+    )))
 }
