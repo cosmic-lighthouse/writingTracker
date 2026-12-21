@@ -34,6 +34,16 @@ struct StatsTests {
         #expect(dailyTotals(for: [], on: [dec(19), dec(20)]) == [0, 0])
     }
 
+    // MARK: Claude's roundedMinutes
+
+    @Test func minutesRoundToTheNearest() {
+        #expect(roundedMinutes(108) == 2)   // 1 min 48 s
+        #expect(roundedMinutes(89) == 1)    // 1 min 29 s
+        #expect(roundedMinutes(90) == 2)    // exactly half rounds up
+        #expect(roundedMinutes(20) == 0)
+        #expect(roundedMinutes(0) == 0)
+    }
+
     // MARK: Claude's lastSevenDays
 
     @Test func lastSevenDaysEndsTodayOldestFirst() {

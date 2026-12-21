@@ -24,9 +24,9 @@ struct ContentView: View {
 
             VStack(spacing: 4) {
                 if let session = controller.lastSession {
-                    Text("Last session: \(durationText(minutes: Int(session.activeTime / 60)))")
+                    Text("Last session: \(durationText(minutes: roundedMinutes(session.activeTime)))")
                 }
-                Text("Today: \(durationText(minutes: Int(controller.todayTotal / 60)))")
+                Text("Today: \(durationText(minutes: roundedMinutes(controller.todayTotal)))")
             }
             .font(.callout)
             .foregroundStyle(Theme.accent)

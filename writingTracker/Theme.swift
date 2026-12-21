@@ -25,6 +25,12 @@ extension Color {
     }
 }
 
+/// Seconds to whole minutes, rounded to the nearest minute (1 min 48 s -> 2).
+/// Int(seconds / 60) alone would always round down.
+func roundedMinutes(_ seconds: TimeInterval) -> Int {
+    Int((seconds / 60).rounded())
+}
+
 /// Clock-style text for a running timer, such as "0:12:34".
 func clockText(_ interval: TimeInterval) -> String {
     Duration.seconds(Int(interval)).formatted(.time(pattern: .hourMinuteSecond))

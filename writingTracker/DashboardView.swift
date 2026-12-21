@@ -50,6 +50,8 @@ struct DashboardView: View {
         }
         .frame(minWidth: 460, minHeight: 560)
         .background(Theme.background)
+        // Tells macOS this window is dark, so the title bar text turns light.
+        .preferredColorScheme(.dark)
     }
 
     // MARK: - Pieces
@@ -59,7 +61,7 @@ struct DashboardView: View {
             Text(title)
                 .font(.callout)
                 .foregroundStyle(Theme.text.opacity(0.7))
-            Text(durationText(minutes: Int(seconds / 60)))
+            Text(durationText(minutes: roundedMinutes(seconds)))
                 .font(Theme.typewriter(size: 28))
                 .foregroundStyle(Theme.text)
         }
@@ -90,7 +92,7 @@ struct DashboardView: View {
                     .annotation(position: .top, overflowResolution: .init(x: .fit, y: .disabled)) {
                         VStack(spacing: 2) {
                             Text(hovered.day, format: .dateTime.weekday(.wide).day().month())
-                            Text(durationText(minutes: Int(hovered.seconds / 60)))
+                            Text(durationText(minutes: roundedMinutes(hovered.seconds)))
                                 .bold()
                         }
                         .font(.caption)
@@ -157,7 +159,7 @@ struct DashboardView: View {
                     Text(session.appName ?? "")
                         .foregroundStyle(Theme.text.opacity(0.6))
                     Spacer()
-                    Text(durationText(minutes: Int(session.activeTime / 60)))
+                    Text(durationText(minutes: roundedMinutes(session.activeTime)))
                         .foregroundStyle(Theme.text)
                         .monospacedDigit()
                 }
