@@ -17,8 +17,11 @@ import Foundation
 
 /// The total writing time of each day in `days`, in the same order.
 func dailyTotals(for sessions: [CompletedSession], on days: [Date]) -> [TimeInterval] {
-    // TODO(Josh): replace this placeholder with the real version.
-    return []
+    var totals: [TimeInterval] = []
+    for day in days {
+        totals.append(totalSeconds(for: sessions, onSameDayAs: day))
+    }
+    return totals
 }
 
 // MARK: - Claude's part
