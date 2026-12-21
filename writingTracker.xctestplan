@@ -1,0 +1,24 @@
+{
+  "configurations" : [
+    {
+      "id" : "2C0EA32E-481A-4939-9D66-CCC98060498E",
+      "name" : "Configuration 1",
+      "options" : {
+
+      }
+    }
+  ],
+  "defaultOptions" : {
+
+  },
+  "testTargets" : [
+    {
+      "target" : {
+        "containerPath" : "container:writingTracker.xcodeproj",
+        "identifier" : "1A42250D30D8F2BF00B0F0BB",
+        "name" : "writingTrackerTests"
+      }
+    }
+  ],
+  "version" : 1
+}
