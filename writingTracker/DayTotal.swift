@@ -16,8 +16,14 @@ import Foundation
 // Press ⌘U to run them. Ask Claude to review it when done.
 // ============================================================================
 
-/// Total writing time, in seconds, of the sessions that started on the same day as `day`.
+/// Total writing time, in seconds, of the sessions that started on the same day as `day`
 func totalSeconds(for sessions: [CompletedSession], onSameDayAs day: Date) -> TimeInterval {
-    // TODO(Josh): replace this placeholder with the real version.
-    return 0
+    var total: TimeInterval = 0
+    for session in sessions {
+        if Calendar.current.isDate(session.start, inSameDayAs: day) {
+            total += session.activeTime
+        }
+    }
+    return total
 }
+
